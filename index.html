@@ -792,6 +792,57 @@ padding: 8mm;
   font-weight: 700;
 }
 
+/* Abwechselnde Zeilenfarben (Weiß / Hellblau) für Blatt 1, Blatt 2 & Bestellliste */
+#tbody-sheet-1 tr:nth-child(even),
+#tbody-sheet-2 tr:nth-child(even),
+#tbody-bestellung tr:nth-child(even) {
+  background-color: #eff6ff !important;
+}
+
+
+/* Verkauft (Stück) [8. Spalte] normal dünn, Heutiger Bestand [9. Spalte] fett */
+#tbody-sheet-1 td:nth-child(8),
+#tbody-sheet-2 td:nth-child(8) {
+  font-weight: 400 !important;
+  color: #334155 !important;
+}
+
+#tbody-sheet-1 td:nth-child(9) input,
+#tbody-sheet-2 td:nth-child(9) input {
+  font-weight: 900 !important;
+  font-size: 1.05rem !important;
+  color: #000000 !important;
+}
+
+@media print {
+  #tbody-sheet-1 tr,
+  #tbody-sheet-2 tr,
+  #tbody-bestellung tr,
+  #tbody-sheet-1 td,
+  #tbody-sheet-2 td,
+  #tbody-bestellung td {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  #tbody-sheet-1 tr:nth-child(even),
+  #tbody-sheet-2 tr:nth-child(even),
+  #tbody-bestellung tr:nth-child(even) {
+    background-color: #e0f2fe !important;
+  }
+
+  #tbody-sheet-1 td:nth-child(8),
+  #tbody-sheet-2 td:nth-child(8) {
+    font-weight: 400 !important;
+    color: #334155 !important;
+  }
+  #tbody-sheet-1 td:nth-child(9) input,
+  #tbody-sheet-2 td:nth-child(9) input {
+    font-weight: 900 !important;
+    font-size: 1.05rem !important;
+    color: #000000 !important;
+  }
+}
+
 
 </style>
 </head>
@@ -899,12 +950,13 @@ style="display:none;" onchange="importBackup(event)">
             <th class="num" style="width:75px;">Zugang<br><small>(Warenein.)</small></th>
                         <th class="num" style="width:75px;">Retouren</th>
             <th class="num" style="width: 70px;">Best neu</th>
-            <!-- DIESE ZEILE ÄNDERN (vorher: Kartons) -->
-            <th class="num" style="width:85px;">Warenausgang<br><small>(Entnahme)</small></th>
-            <th class="num" style="width:85px;">Heutiger<br>Bestand</th>
+         <th class="num" style="width: 85px; display:none;">Warenausgang<br><small>(Entnahme)</small></th>
+<th class="num" style="width:80px;">Verkauft<br><small>(Stück)</small></th>
+<th class="num" style="width:85px; ">Heutiger<br>Bestand</th>
+<th class="num" style="width: 85px;">Verkauft<br><small>(Euro)</small></th>
 
-            <th class="num" style="width:80px;">Verkauft<br><small>(Stück)</small></th>
-            <th class="num" style="width:85px;">Verkauft<br><small>(Euro)</small></th>
+
+
           </tr>
         </thead>
         <tbody id="tbody-sheet-1"></tbody>
@@ -939,12 +991,16 @@ style="display:none;" onchange="importBackup(event)">
             <th class="num" style="width:75px;">Zugang<br><small>(Warenein.)</small></th>
             <th class="num" style="width:75px;">Retouren</th>
             <th class="num" style="width: 70px;">Best neu</th>
-            <!-- DIESE ZEILE ÄNDERN (vorher: Kartons) -->
-            <th class="num" style="width:85px;">Warenausgang<br><small>(Entnahme)</small></th>
-            <th class="num" style="width: 85px;">Heutiger<br>Bestand</th>
+           
 
-            <th class="num" style="width:80px;">Verkauft<br><small>(Stück)</small></th>
-            <th class="num" style="width:85px;">Verkauft<br><small>(Euro)</small></th>
+
+<th class="num" style="width: 85px; display:none;">Warenausgang<br><small>(Entnahme)</small></th>
+<th class="num" style="width:80px;">Verkauft<br><small>(Stück)</small></th>
+<th class="num" style="width: 85px;">Heutiger<br>Bestand</th>
+<th class="num" style="width:85px;">Verkauft<br><small>(Euro)</small></th>
+
+
+
           </tr>
         </thead>
         <tbody id="tbody-sheet-2"></tbody>
@@ -992,8 +1048,19 @@ style="display:none;" onchange="importBackup(event)">
       <div class="summary-grid">
       <div class="summary-box">
         <h4 style="margin-top:0;">Lieferschein-Info & Notizen</h4>
-        <p style="font-size:0.85rem; margin:6px 0;">Gesamtanzahl Karton (laut Lieferschein): <strong>30</strong> (davon Anbruch: 0)</p>
-        <p style="font-size:0.85rem; margin:6px 0;">Warenwert Lieferung: <strong>2.447,65 €</strong> | Gewicht: <strong>42,556 kg</strong></p>
+       <p style="font-size:0.85rem; margin:6px 0;">
+  Gesamtanzahl Karton (laut Lieferschein):
+  <input type="number" id="ls-kartons" value="30" style="width:65px; display:inline-block;" oninput="saveState()">
+  (davon Anbruch:
+  <input type="number" id="ls-anbruch" value="0" style="width:55px; display:inline-block;" oninput="saveState()">)
+</p>
+<p style="font-size:0.85rem; margin:6px 0;">
+  Warenwert Lieferung (€):
+  <input type="number" step="0.01" id="ls-warenwert" value="2447.65" style="width:95px; display:inline-block;" oninput="saveState()">
+  | Gewicht (kg):
+  <input type="number" step="0.001" id="ls-gewicht" value="42.556" style="width:85px; display:inline-block;" oninput="saveState()">
+</p>
+
         <!-- NEU: Hier erscheint der automatische Vermerk -->
         <p id="wochen-vermerk" style="font-size:0.85rem; margin:6px 0; color:#1e3a8a; font-weight:600;"></p>
         <hr>
@@ -1469,11 +1536,15 @@ const INITIAL_ITEMS = [
 
 const INITIAL_METERS = [
   { loc: "Schlüchtern. Immergut GmbH", id: "903 R", alt: 10035.55, neu: 10035.55 },
-  { loc: "Schlüchtern. Immergut GmbH", id: "908 W", alt: 72796.62, neu: 72796.62 },
-  { loc: "Schlüchtern. Immergut GmbH", id: "924 W", alt: 145864.37, neu: 145864.37 },
-  { loc: "Steinau.Logistics Fulda GmbH", id: "927 W", alt: 0.00, neu: 0.00 },
-  { loc: "Steinau.Logistics Fulda GmbH", id: "929 R", alt: 0.00, neu: 0.00 }
+  { loc: "Schlüchtern. Immergut GmbH", id: "908 W", label: "908 W (Gesamtzähler)", alt: 72796.62, neu: 72796.62 },
+  { loc: "", id: "908 W Frei", label: "Freiverkäufe 908 W", isFree: true, parentId: "908 W", alt: 41458.01, neu: 42719.41 },
+  { loc: "Schlüchtern. Immergut GmbH", id: "924 W", label: "924 W (Gesamtzähler)", alt: 145864.37, neu: 145864.37 },
+  { loc: "", id: "924 W Frei", label: "Freiverkäufe 924 W", isFree: true, parentId: "924 W", alt: 28346.31, neu: 28702.81 },
+  { loc: "Steinau. Logistics Fulda GmbH", id: "927 W", alt: 0.00, neu: 0.00 },
+  { loc: "Steinau. Logistics Fulda GmbH", id: "929 R", alt: 0.00, neu: 0.00 }
 ];
+
+
 
 
 const DEFAULT_SNACK_AUTOMATEN = [
@@ -1569,7 +1640,13 @@ let state = {
   abAkonto: 0,
   abGeldkarte: 0,
   abSonstiges: 0
+  ,
+  lsKartons: 30,
+  lsAnbruch: 0,
+  lsWarenwert: 2447.65,
+  lsGewicht: 42.556
 };
+
 
 function initApp() {
   const saved = localStorage.getItem("ahoi_abrechnung_v2");
@@ -1592,6 +1669,11 @@ function initApp() {
   document.getElementById("ab-akonto").value = state.abAkonto || 0;
   document.getElementById("ab-geldkarte").value = state.abGeldkarte || 0;
   document.getElementById("ab-sonstiges").value = state.abSonstiges || 0;
+  document.getElementById("ls-kartons").value = state.lsKartons !== undefined ? state.lsKartons : 30;
+  document.getElementById("ls-anbruch").value = state.lsAnbruch || 0;
+  document.getElementById("ls-warenwert").value = state.lsWarenwert !== undefined ? state.lsWarenwert : 2447.65;
+  document.getElementById("ls-gewicht").value = state.lsGewicht !== undefined ? state.lsGewicht : 42.556;
+
 
   aktualisiereArchivDropdown();
   renderAll();
@@ -1734,6 +1816,13 @@ function saveState() {
   state.abAkonto = parseFloat(document.getElementById("ab-akonto").value) || 0;
   state.abGeldkarte = parseFloat(document.getElementById("ab-geldkarte").value) || 0;
   state.abSonstiges = parseFloat(document.getElementById("ab-sonstiges").value) || 0;
+
+  state.lsKartons = parseFloat(document.getElementById("ls-kartons").value) || 0;
+  state.lsAnbruch = parseFloat(document.getElementById("ls-anbruch").value) || 0;
+  state.lsWarenwert = parseFloat(document.getElementById("ls-warenwert").value) || 0;
+  state.lsGewicht = parseFloat(document.getElementById("ls-gewicht").value) || 0;
+
+
   localStorage.setItem("ahoi_abrechnung_v2", JSON.stringify(state));
 }
 
@@ -2190,9 +2279,17 @@ function onPreisChange(idx, value) {
 
 
 function onBestellungChange(idx, value) {
-  state.items[idx].bestellung = parseFloat(value) || 0;
+  const val = parseFloat(value) || 0;
+  const item = state.items[idx];
+  if (item.le > 0) {
+    item.bestellung = Math.round(val * item.le);
+  } else {
+    item.bestellung = val;
+  }
   recalcAll();
 }
+
+
 
 // Fach/Spirale in einem Bestückungsplan bearbeiten oder neuen Artikel zuweisen
 function editPlanSlot(planId, artNr) {
@@ -2260,7 +2357,42 @@ function onMeterChange(idx, value) {
   recalcAll();
 }
 
+
+
+
+function ensureFreeMeters() {
+  if (!Array.isArray(state.meters)) return;
+  const defaults = [
+    { afterId: "908 W", parentLabel: "908 W (Gesamtzähler)", id: "908 W Frei", label: "Freiverkäufe 908 W", alt: 41458.01, neu: 42719.41 },
+    { afterId: "924 W", parentLabel: "924 W (Gesamtzähler)", id: "924 W Frei", label: "Freiverkäufe 924 W", alt: 28346.31, neu: 28702.81 }
+  ];
+  defaults.forEach(def => {
+    const pIdx = state.meters.findIndex(m => m.id === def.afterId);
+    if (pIdx !== -1) {
+      state.meters[pIdx].label = def.parentLabel;
+      const existing = state.meters.find(m => m.id === def.id);
+      if (!existing) {
+        state.meters.splice(pIdx + 1, 0, {
+          loc: "",
+          id: def.id,
+          label: def.label,
+          isFree: true,
+          parentId: def.afterId,
+          alt: def.alt,
+          neu: def.neu
+        });
+      } else if (!existing.valuesFixed) {
+        existing.alt = def.alt;
+        existing.neu = def.neu;
+        existing.valuesFixed = true;
+      }
+    }
+  });
+}
+
+
 function renderAll() {
+  ensureFreeMeters();
   updateMhdBanner();
   renderAbrechnungTables();
   renderInventurTable();
@@ -2270,6 +2402,7 @@ function renderAll() {
   const vermerkEl = document.getElementById("wochen-vermerk");
   if (vermerkEl) vermerkEl.textContent = state.wochenVermerk || "";
 }
+
 
 
 function recalcAll() {
@@ -2306,10 +2439,14 @@ function renderAbrechnungTables() {
       '<td><input type="number" value="' + item.zug + '" onchange="onSheetChange(' + idx + ', \'zug\', this.value)"></td>' +
       '<td><input type="number" value="' + item.retouren + '" onchange="onSheetChange(' + idx + ', \'retouren\', this.value)"></td>' +
       '<td class="num calc-cell">' + bestNeu + '</td>' +
-      '<td><input type="number" value="' + item.kartons + '" onchange="onSheetChange(' + idx + ', \'kartons\', this.value)"></td>' +
-      '<td><input type="number" value="' + item.heutiger_bestand + '" onchange="onSheetChange(' + idx + ', \'heutiger_bestand\', this.value)"></td>' +
-      '<td class="num calc-cell ' + stkClass + '">' + verkauftStk + '</td>' +
-      '<td class="num calc-cell">' + fmtEur(verkauftEur) + '</td>';
+
+
+
+'<td style="display:none;"><input type="number" value="' + item.kartons + '" onchange="onSheetChange(' + idx + ', \'kartons\', this.value)"></td>' +
+'<td class="num calc-cell ' + stkClass + '">' + verkauftStk + '</td>' +
+'<td><input type="number" value="' + item.heutiger_bestand + '" onchange="onSheetChange(' + idx + ', \'heutiger_bestand\', this.value)"></td>' +
+'<td class="num calc-cell">' + fmtEur(verkauftEur) + '</td>';
+
 
     if (item.page === 1) {
       tbody1.appendChild(tr);
@@ -2318,20 +2455,49 @@ function renderAbrechnungTables() {
     }
   });
 
+
+
+
   const tbodyMeters = document.getElementById("tbody-meters");
   tbodyMeters.innerHTML = "";
   state.meters.forEach((m, idx) => {
     const diff = m.neu - m.alt;
     const tr = document.createElement("tr");
-    tr.innerHTML =
-      '<td>' + m.loc + '</td>' +
-      '<td><strong>' + m.id + '</strong></td>' +
-      '<td class="num">' + fmtEur(m.alt) + '</td>' +
-      '<td><input type="number" step="0.01" value="' + m.neu + '" onchange="onMeterChange(' + idx + ', this.value)"></td>' +
-      '<td class="num calc-cell">' + fmtEur(diff) + '</td>';
-    tbodyMeters.appendChild(tr);
+    if (m.isFree) {
+      tr.style.fontStyle = "italic";
+      tr.style.backgroundColor = "#f8fafc";
+      tr.innerHTML =
+        '<td>' + (m.label || m.id) + '</td>' +
+        '<td></td>' +
+        '<td class="num">' + fmtEur(m.alt) + '</td>' +
+        '<td><input type="number" step="0.01" value="' + m.neu + '" onchange="onMeterChange(' + idx + ', this.value)"></td>' +
+        '<td class="num calc-cell">' + fmtEur(diff) + '</td>';
+      tbodyMeters.appendChild(tr);
+
+      const parent = state.meters.find(p => p.id === m.parentId);
+      if (parent) {
+        const effDiff = (parent.neu - parent.alt) - diff;
+        const trEff = document.createElement("tr");
+        trEff.style.fontWeight = "700";
+        trEff.style.backgroundColor = "#f1f5f9";
+        trEff.innerHTML =
+          '<td colspan="4" style="text-align:left !important;">Effektiver Umsatz ' + parent.id + ' (Gesamt - Frei)</td>' +
+          '<td class="num calc-cell">' + fmtEur(effDiff) + '</td>';
+        tbodyMeters.appendChild(trEff);
+      }
+    } else {
+      tr.innerHTML =
+        '<td>' + m.loc + '</td>' +
+        '<td><strong>' + (m.label || m.id) + '</strong></td>' +
+        '<td class="num">' + fmtEur(m.alt) + '</td>' +
+        '<td><input type="number" step="0.01" value="' + m.neu + '" onchange="onMeterChange(' + idx + ', this.value)"></td>' +
+        '<td class="num calc-cell">' + fmtEur(diff) + '</td>';
+      tbodyMeters.appendChild(tr);
+    }
   });
 }
+
+
 
 
 function renderInventurTable() {
@@ -2432,18 +2598,28 @@ function renderInventurTable() {
     mhdCellHtml += '<button type="button" class="btn-mhd-add no-print" onclick="addMhdEntry(' + idx + ')">+ MHD</button>';
     mhdCellHtml += '</div>';
 
-    // 3. Baut die MHD-Status-Spalte (inkl. Standort-Badge)
+    // 3. Baut die MHD-Status-Spalte (oder Bestell-Vorschau in Stangen bei Kaffee ohne MHD)
     let mhdBadge = '<span style="color:#94a3b8; font-size:0.78rem;">Kein MHD</span>';
     const validMhds = item.mhds.filter(m => m.date);
     if (validMhds.length > 0) {
       mhdBadge = '<div class="mhd-list">' + validMhds.map(m => {
         const st = getMhdStatus(m.date);
         const cls = st.status === "expired" ? "badge-mhd-exp" : (st.status === "warning" ? "badge-mhd-warn" : "badge-mhd-ok");
-        const prefix = validMhds.length > 1 ? (m.qty + '× ') : '';
+        const prefix = validMhds.length > 1 ? (m.qty + 'x ') : '';
         const locTag = !item.is_coffee ? ' <span class="loc-badge">' + getLocName(m.loc) + '</span>' : '';
         return '<span class="badge ' + cls + '">' + prefix + st.label + locTag + '</span>';
       }).join('') + '</div>';
+    } else if (item.is_coffee && item.le > 0) {
+      const verkauftStk = Math.abs(Math.min(0, diff)); // z. B. 493 verkaufte Becher
+      const diffNachVerbrauchStk = istBestand - verkauftStk; // 442 - 493 = -51
+      const stgDiff = +(diffNachVerbrauchStk / item.le).toFixed(1); // -3 Stg.
+      const badgeColor = stgDiff < 0
+        ? 'background:#fee2e2; color:#991b1b; border-color:#fca5a5;'
+        : 'background:#dcfce7; color:#166534; border-color:#86efac;';
+      const prefix = stgDiff > 0 ? '+' : '';
+      mhdBadge = '<span class="badge" style="' + badgeColor + '" title="Ist (' + istBestand + ') - Verkauft (' + verkauftStk + ') = ' + diffNachVerbrauchStk + ' Becher">' + prefix + stgDiff.toString().replace('.', ',') + ' Stg.</span>';
     }
+
 
     const coffeeBadge = item.is_coffee ? ' <span class="badge">' + item.le + 'er</span>' : '';
 
@@ -2465,7 +2641,15 @@ function renderInventurTable() {
       '<td class="num calc-cell ' + diffClass + '">' + diffText + '</td>' +
       '<td>' + mhdCellHtml + '</td>' +
       '<td class="center">' + mhdBadge + '</td>' +
-      '<td><input type="number" value="' + item.bestellung + '" onchange="onBestellungChange(' + idx + ', this.value)"></td>' +
+
+
+    '<td>' + (
+      (item.le > 0)
+        ? '<div style="display:flex; align-items:center; justify-content:center; gap:3px;"><input type="number" step="any" value="' + +( (item.bestellung || 0) / item.le ).toFixed(2) + '" onchange="onBestellungChange(' + idx + ', this.value)"><small style="color:#0369a1; font-weight:700;">' + (item.is_coffee ? 'Stg.' : 'Krt.') + '</small></div>'
+        : '<input type="number" value="' + (item.bestellung || 0) + '" onchange="onBestellungChange(' + idx + ', this.value)">'
+    ) + '</td>' +
+
+
       '<td class="center no-print"><button class="btn-del" onclick="deleteArticle(' + idx + ')" title="Artikel löschen">×</button></td>';
     tbody.appendChild(tr);
   });
@@ -2475,37 +2659,55 @@ function renderInventurTable() {
 function renderBestellungTable() {
   const tbody = document.getElementById("tbody-bestellung");
   tbody.innerHTML = "";
-
   const onlyOrdered = document.getElementById("best-only-ordered").checked;
   let totalQty = 0;
   let totalLE = 0;
 
   state.items.forEach((item, idx) => {
     if (onlyOrdered && (!item.bestellung || item.bestellung <= 0)) return;
-
     const qty = item.bestellung || 0;
-    const leCount = item.le > 0 ? (qty / item.le) : 0;
+    const hasLe = item.le > 0;
+    const leCount = hasLe ? (qty / item.le) : 0;
     totalQty += qty;
     totalLE += leCount;
 
     const tr = document.createElement("tr");
     if (item.is_coffee) tr.classList.add("coffee-row");
 
-    const leText = item.le > 0 ? (item.le + ' Stk.') : '-';
-    const leCountText = item.le > 0 ? (leCount.toFixed(1).replace('.', ',') + ' LE') : '-';
+    const displayInputVal = hasLe ? +leCount.toFixed(2) : qty;
+    const isOrdered = qty > 0;
+
+    const inputStyle = isOrdered
+      ? 'width:65px; font-weight:900 !important; font-size:1.15rem !important; color:#000000 !important;'
+      : 'width:65px; font-weight:400 !important; font-size:0.85rem !important; color:#cbd5e1 !important;';
+
+    const unitBadge = hasLe
+      ? '<small style="color:' + (isOrdered ? '#000000' : '#cbd5e1') + '; font-weight:' + (isOrdered ? '800' : '400') + ';">' + (item.is_coffee ? 'Stg.' : 'Krt.') + '</small>'
+      : '<small style="color:#cbd5e1;">Stk.</small>';
+
+    const leText = hasLe ? (item.le + ' Stk.') : '-';
+    const leCountText = hasLe
+      ? (qty + (item.is_coffee ? ' Becher' : ' Stk.'))
+      : '-';
+
+    const totalCellStyle = isOrdered
+      ? 'color:#334155; font-weight:400; font-size:0.85rem;'
+      : 'color:#cbd5e1; font-weight:400; font-size:0.85rem;';
+
 
     tr.innerHTML =
       '<td><strong>' + item.art + '</strong></td>' +
       '<td><strong>' + item.name + '</strong></td>' +
       '<td class="center">' + leText + '</td>' +
-      '<td><input type="number" value="' + qty + '" onchange="onBestellungChange(' + idx + ', this.value)"></td>' +
-      '<td class="num" style="color:#475569;">' + leCountText + '</td>';
+      '<td><div style="display:flex; align-items:center; justify-content:center; gap:4px;"><input type="number" step="any" value="' + displayInputVal + '" onchange="onBestellungChange(' + idx + ', this.value)" style="' + inputStyle + '">' + unitBadge + '</div></td>' +
+      '<td class="num" style="' + totalCellStyle + '">' + leCountText + '</td>';
     tbody.appendChild(tr);
   });
 
-  document.getElementById("best-total-qty").textContent = totalQty;
-  document.getElementById("best-total-le").textContent = totalLE.toFixed(1).replace('.', ',') + " LE";
+  document.getElementById("best-total-qty").textContent = totalQty + " Stk.";
+  document.getElementById("best-total-le").textContent = totalLE.toFixed(1).replace('.', ',') + " Kartons/Stg.";
 }
+
 
 function recalcTotalsOnly() {
   let sumVerkauft = 0;
@@ -2546,37 +2748,46 @@ function recalcTotalsOnly() {
 
   let meterDiffTotal = 0;
   state.meters.forEach(m => {
-    meterDiffTotal += (m.neu - m.alt);
+    const diff = m.neu - m.alt;
+    if (m.isFree) {
+      meterDiffTotal -= diff;
+    } else {
+      meterDiffTotal += diff;
+    }
   });
   document.getElementById("meter-total-diff").textContent = fmtEur(meterDiffTotal);
 }
+
 
 function oeffneWareneingangDialog() {
   const tbody = document.getElementById("tbody-wareneingang-modal");
   tbody.innerHTML = "";
   let count = 0;
-
   state.items.forEach((item, idx) => {
     const menge = item.bestellung || 0;
     if (menge > 0) {
       count++;
       const altMhdText = item.mhd ? formatDateDE(item.mhd) : "-";
+      const hasLe = item.le > 0;
+      const startVal = hasLe ? +(menge / item.le).toFixed(2) : menge;
+      const unitStr = item.is_coffee ? 'Stg.' : 'Krt.';
+      const einheitLabel = hasLe
+        ? `<small style="color:#0369a1; font-weight:700;">${unitStr} (${item.le}er)</small>`
+        : `<small style="color:#64748b;">Stk.</small>`;
       const tr = document.createElement("tr");
       tr.innerHTML =
         '<td><strong>' + item.art + '</strong></td>' +
         '<td><strong>' + item.name + '</strong></td>' +
-        '<td><input type="number" class="we-qty-input" data-idx="' + idx + '" value="' + menge + '"></td>' +
+        '<td><div style="display:flex; align-items:center; justify-content:center; gap:4px;"><input type="number" step="any" class="we-qty-input" data-idx="' + idx + '" value="' + startVal + '" style="width:65px;">' + einheitLabel + '</div></td>' +
         '<td class="center" style="color:#64748b;">' + altMhdText + '</td>' +
         '<td><input type="date" class="we-mhd-input" data-idx="' + idx + '" value="' + (item.mhd || '') + '"></td>';
       tbody.appendChild(tr);
     }
   });
-
   if (count === 0) {
     alert("Es sind aktuell keine Artikel mit einer Bestellmenge (> 0) eingetragen.");
     return;
   }
-
   document.getElementById("wareneingang-box").style.display = "block";
 }
 
@@ -2590,21 +2801,21 @@ function bucheWareneingangMitMhd() {
 
   qtyInputs.forEach((inp, i) => {
     const idx = parseInt(inp.getAttribute("data-idx"), 10);
-    const gelieferteMenge = parseFloat(inp.value) || 0;
+    const eingegebeneMenge = parseFloat(inp.value) || 0;
     const neuesMhd = mhdInputs[i].value;
     const item = state.items[idx];
+
+    const gelieferteMenge = (item.le > 0)
+      ? Math.round(eingegebeneMenge * item.le)
+      : eingegebeneMenge;
 
     if (gelieferteMenge > 0) {
       item.zug = (item.zug || 0) + gelieferteMenge;
       item.heutiger_bestand = (item.heutiger_bestand || 0) + gelieferteMenge;
-
       if (!item.is_coffee) {
         ensureItemLocations(item);
         item.best_zuhause = (item.best_zuhause || 0) + gelieferteMenge;
       }
-
-
-
       if (item.is_coffee && item.le > 0) {
         item.stangen = +(item.heutiger_bestand / item.le).toFixed(2);
       }
@@ -2612,16 +2823,12 @@ function bucheWareneingangMitMhd() {
     if (neuesMhd) {
       item.mhd = neuesMhd;
     }
-   
     if (neuesMhd && gelieferteMenge > 0) {
       normalizeItemMhds(item);
-            item.mhds.push({ qty: gelieferteMenge, date: neuesMhd, loc: "zuhause" });
-
-      normalizeItemMhds(item); // Fasst gleiche Daten automatisch zusammen
+      item.mhds.push({ qty: gelieferteMenge, date: neuesMhd, loc: "zuhause" });
+      normalizeItemMhds(item);
     }
-
-
- item.bestellung = 0;
+    item.bestellung = 0;
   });
 
   schliesseWareneingangDialog();
@@ -2734,6 +2941,18 @@ function starteNeueAbrechnungsperiode() {
   document.getElementById("ab-geldkarte").value = 0;
   document.getElementById("ab-sonstiges").value = 0;
 
+  state.lsKartons = 0;
+  state.lsAnbruch = 0;
+  state.lsWarenwert = 0;
+  state.lsGewicht = 0;
+  document.getElementById("ls-kartons").value = 0;
+  document.getElementById("ls-anbruch").value = 0;
+  document.getElementById("ls-warenwert").value = 0;
+  document.getElementById("ls-gewicht").value = 0;
+
+
+
+
   // 4. Aktuelles Datum eintragen & Lieferschein-Nr. leeren
   const heute = new Date();
   const tag = String(heute.getDate()).padStart(2, "0");
@@ -2808,21 +3027,24 @@ function kopiereBestellungAlsText() {
     alert("Keine Artikel mit Bestellmenge (> 0) vorhanden!");
     return;
   }
-
   let text = "NACHBESTELLUNG - Station 57180 (Schlüchtern, Immergut)\n";
   text += "Datum: " + (document.getElementById("docDate").value || "") + "\n";
   text += "--------------------------------------------------\n";
-
   let gesamtStk = 0;
   bestellte.forEach(item => {
     const qty = item.bestellung || 0;
     gesamtStk += qty;
-    const leInfo = item.le > 0 ? " (" + (qty / item.le).toFixed(1).replace(".", ",") + " LE)" : "";
-    text += "Art. " + item.art + " | " + item.name + ": " + qty + " Stk." + leInfo + "\n";
+    if (item.le > 0) {
+      const gebinde = +(qty / item.le).toFixed(2);
+      const unitLabel = item.is_coffee ? "Stg." : (gebinde === 1 ? "Karton" : "Kartons");
+      const stkLabel = item.is_coffee ? "Becher" : "Stk.";
+      text += "Art. " + item.art + " | " + item.name + ": " + gebinde + " " + unitLabel + " (" + qty + " " + stkLabel + ")\n";
+    } else {
+      text += "Art. " + item.art + " | " + item.name + ": " + qty + " Stk.\n";
+    }
   });
-
   text += "--------------------------------------------------\n";
-  text += "Gesamtmenge: " + gesamtStk + " Stück";
+  text += "Gesamtmenge: " + gesamtStk + " Stück / Becher";
 
   navigator.clipboard.writeText(text).then(() => {
     alert("Bestellliste wurde kopiert!\n\nDu kannst sie jetzt einfach mit Strg+V (oder Rechtsklick -> Einfügen) in deine E-Mail oder WhatsApp-Nachricht einfügen.");
