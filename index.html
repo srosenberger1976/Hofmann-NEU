@@ -841,10 +841,21 @@ padding: 8mm;
     font-size: 1.05rem !important;
     color: #000000 !important;
   }
+ }
+
+/* Auswahlfeld & Zahlenfeld in der Automaten-Provision nebeneinander fixieren */
+#tbody-meters select {
+  width: 105px !important;
+  min-width: 105px !important;
+  flex-shrink: 0 !important;
 }
-
-
+#tbody-meters td:nth-child(6) input[type="number"] {
+  width: 75px !important;
+  min-width: 75px !important;
+  flex-shrink: 0 !important;
+}
 </style>
+
 </head>
 <body>
 
@@ -1026,23 +1037,46 @@ style="display:none;" onchange="importBackup(event)">
       </div>
 
       <h4>Automaten-Zählerstände</h4>
+
+
+<div class="no-print" style="display:flex; align-items:center; gap:12px; background:#eff6ff; border:1px solid #bfdbfe; padding:8px 12px; border-radius:6px; margin-bottom:10px; font-size:0.85rem;">
+  <label style="font-weight:700; color:#1e3a8a;">
+    <input type="checkbox" id="prov-pauschale-aktiv" checked onchange="recalcAll()">
+    Gemeinsame Festprovision aktiv (für alle markierten Automaten zusammen):
+  </label>
+  <input type="number" step="0.01" id="prov-pauschale-eur" value="550" style="width:95px; font-weight:700;" oninput="recalcAll()">
+  <strong>€</strong>
+</div>
+
+
+
       <table>
-        <thead>
-          <tr>
-            <th>Standort</th>
-            <th>Automaten-Nr.</th>
-            <th class="num">ALT (€)</th>
-            <th class="num" style="width:140px;">NEU (€)</th>
-            <th class="num" style="width:140px;">DIFFERENZ (€)</th>
-          </tr>
-        </thead>
-        <tbody id="tbody-meters"></tbody>
-        <tfoot>
-          <tr style="background:#e2e8f0; font-weight:bold;">
-            <td colspan="4" class="num">Gesamtdifferenz Zählerstände:</td>
-            <td class="num" id="meter-total-diff">0,00 €</td>
-          </tr>
-        </tfoot>
+       
+
+
+<thead>
+  <tr>
+    <th>Standort</th>
+    <th>Automaten-Nr.</th>
+    <th class="num">ALT (€)</th>
+    <th class="num" style="width:125px;">NEU (€)</th>
+    <th class="num" style="width:115px;">DIFFERENZ (€)</th>
+    <th class="num no-print" style="width:125px;">Provisions-Art</th>
+    <th class="num no-print" style="width:95px;">Satz (% / €)</th>
+    <th class="num" style="width:110px;">PROVISION (€)</th>
+  </tr>
+</thead>
+<tbody id="tbody-meters"></tbody>
+<tfoot>
+  <tr style="background:#e2e8f0; font-weight:bold;">
+    <td colspan="4" class="num">Gesamtdifferenz Zählerstände:</td>
+    <td class="num" id="meter-total-diff">0,00 €</td>
+    <td colspan="2" class="no-print"></td>
+    <td class="num" id="meter-total-prov">0,00 €</td>
+  </tr>
+</tfoot>
+
+
       </table>
 
       <div class="summary-grid">
@@ -1092,14 +1126,15 @@ style="display:none;" onchange="importBackup(event)">
             <span><strong>PROVISIONS-UMSATZ:</strong></span>
             <strong id="sum-prov-umsatz">0,00 €</strong>
           </div>
-          <div class="summary-row">
-            <span>AB Provision (<input type="number" step="0.1" id="prov-pct" value="0" style="width:55px;" oninput="recalcAll()"> %):</span>
-            <strong id="sum-prov-eur">0,00 €</strong>
-          </div>
-          <div class="summary-row">
-            <span>AB a-Konto (€):</span>
-            <input type="number" step="0.01" id="ab-akonto" value="0" style="width: 110px;" oninput="recalcAll()">
-          </div>
+
+
+
+<div class="summary-row">
+  <span>AB Provision (aus Automaten-Tabelle):</span>
+  <strong id="sum-prov-eur">0,00 €</strong>
+</div>
+
+
           <div class="summary-row">
             <span>AB Geldkarte (€):</span>
             <input type="number" step="0.01" id="ab-geldkarte" value="0" style="width: 110px;" oninput="recalcAll()">
@@ -1637,15 +1672,18 @@ let state = {
   abFalschgeld: 0,
   abVerlust: 0,
   provPct: 0,
+  abFestprov: 0,
+
   abAkonto: 0,
   abGeldkarte: 0,
-  abSonstiges: 0
-  ,
+  abSonstiges: 0,
   lsKartons: 30,
   lsAnbruch: 0,
   lsWarenwert: 2447.65,
   lsGewicht: 42.556
 };
+
+
 
 
 function initApp() {
@@ -1660,24 +1698,36 @@ function initApp() {
     loadDefaults();
   }
 
-  document.getElementById("docDate").value = getHeuteDE();
-  document.getElementById("lsDate").value = state.lsDate || "";
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+
+  setVal("docDate", getHeuteDE());
+  setVal("lsDate", state.lsDate || "");
   syncLieferscheinNr(state.lieferscheinNr || "", false);
-  document.getElementById("ab-falschgeld").value = state.abFalschgeld || 0;
-  document.getElementById("ab-verlust").value = state.abVerlust || 0;
-  document.getElementById("prov-pct").value = state.provPct || 0;
-  document.getElementById("ab-akonto").value = state.abAkonto || 0;
-  document.getElementById("ab-geldkarte").value = state.abGeldkarte || 0;
-  document.getElementById("ab-sonstiges").value = state.abSonstiges || 0;
-  document.getElementById("ls-kartons").value = state.lsKartons !== undefined ? state.lsKartons : 30;
-  document.getElementById("ls-anbruch").value = state.lsAnbruch || 0;
-  document.getElementById("ls-warenwert").value = state.lsWarenwert !== undefined ? state.lsWarenwert : 2447.65;
-  document.getElementById("ls-gewicht").value = state.lsGewicht !== undefined ? state.lsGewicht : 42.556;
+  setVal("ab-falschgeld", state.abFalschgeld || 0);
+  setVal("ab-verlust", state.abVerlust || 0);
+  setVal("prov-pct", state.provPct || 0);
+  setVal("ab-festprov", state.abFestprov || 0);
+  setVal("ab-akonto", state.abAkonto || 0);
+  setVal("ab-geldkarte", state.abGeldkarte || 0);
+  setVal("ab-sonstiges", state.abSonstiges || 0);
+  setVal("ls-kartons", state.lsKartons !== undefined ? state.lsKartons : 30);
+  setVal("ls-anbruch", state.lsAnbruch || 0);
+  setVal("ls-warenwert", state.lsWarenwert !== undefined ? state.lsWarenwert : 2447.65);
+  setVal("ls-gewicht", state.lsGewicht !== undefined ? state.lsGewicht : 42.556);
+
+  const pAktivEl = document.getElementById("prov-pauschale-aktiv");
+  if (pAktivEl) pAktivEl.checked = state.provPauschaleAktiv !== undefined ? state.provPauschaleAktiv : true;
+  setVal("prov-pauschale-eur", state.provPauschaleEur !== undefined ? state.provPauschaleEur : 550);
+
 
 
   aktualisiereArchivDropdown();
   renderAll();
 }
+
 
 // --- PERIODEN-ARCHIV (NACH MONATEN / ZEITRÄUMEN) ---
 function getArchivListe() {
@@ -1726,6 +1776,13 @@ function archiviereAktuellePeriode() {
     data: JSON.parse(JSON.stringify(state))
   });
 
+
+  const pAktivEl = document.getElementById("prov-pauschale-aktiv");
+  state.provPauschaleAktiv = pAktivEl ? pAktivEl.checked : true;
+  state.provPauschaleEur = getNum("prov-pauschale-eur", 550);
+
+
+
   localStorage.setItem("ahoi_archiv_v1", JSON.stringify(archiv));
   aktualisiereArchivDropdown();
 }
@@ -1750,8 +1807,9 @@ function ladeAusArchiv(indexStr) {
   syncLieferscheinNr(state.lieferscheinNr || "", false);
   document.getElementById("ab-falschgeld").value = state.abFalschgeld || 0;
   document.getElementById("ab-verlust").value = state.abVerlust || 0;
-  document.getElementById("prov-pct").value = state.provPct || 0;
-  document.getElementById("ab-akonto").value = state.abAkonto || 0;
+
+document.getElementById("ab-akonto").value = state.abAkonto || 0;
+
   document.getElementById("ab-geldkarte").value = state.abGeldkarte || 0;
   document.getElementById("ab-sonstiges").value = state.abSonstiges || 0;
 
@@ -1807,21 +1865,29 @@ function loadDefaults() {
 }
 
 function saveState() {
-  state.docDate = document.getElementById("docDate").value || getHeuteDE();
-  state.lsDate = document.getElementById("lsDate").value || "";
-  state.lieferscheinNr = document.getElementById("lieferscheinNr").value || "";
-  state.abFalschgeld = parseFloat(document.getElementById("ab-falschgeld").value) || 0;
-  state.abVerlust = parseFloat(document.getElementById("ab-verlust").value) || 0;
-  state.provPct = parseFloat(document.getElementById("prov-pct").value) || 0;
-  state.abAkonto = parseFloat(document.getElementById("ab-akonto").value) || 0;
-  state.abGeldkarte = parseFloat(document.getElementById("ab-geldkarte").value) || 0;
-  state.abSonstiges = parseFloat(document.getElementById("ab-sonstiges").value) || 0;
+  const getVal = (id, def = "") => {
+    const el = document.getElementById(id);
+    return el ? el.value : def;
+  };
+  const getNum = (id, def = 0) => {
+    const el = document.getElementById(id);
+    if (!el) return def;
+    return parseFloat(String(el.value || "").replace(",", ".")) || 0;
+  };
 
-  state.lsKartons = parseFloat(document.getElementById("ls-kartons").value) || 0;
-  state.lsAnbruch = parseFloat(document.getElementById("ls-anbruch").value) || 0;
-  state.lsWarenwert = parseFloat(document.getElementById("ls-warenwert").value) || 0;
-  state.lsGewicht = parseFloat(document.getElementById("ls-gewicht").value) || 0;
+  state.docDate = getVal("docDate", getHeuteDE());
+  state.lsDate = getVal("lsDate", "");
+  state.lieferscheinNr = getVal("lieferscheinNr", "");
+  state.abFalschgeld = getNum("ab-falschgeld", 0);
+  state.abVerlust = getNum("ab-verlust", 0);
+  state.abAkonto = getNum("ab-akonto", 0);
+  state.abGeldkarte = getNum("ab-geldkarte", 0);
+  state.abSonstiges = getNum("ab-sonstiges", 0);
 
+  state.lsKartons = getNum("ls-kartons", 0);
+  state.lsAnbruch = getNum("ls-anbruch", 0);
+  state.lsWarenwert = getNum("ls-warenwert", 0);
+  state.lsGewicht = getNum("ls-gewicht", 0);
 
   localStorage.setItem("ahoi_abrechnung_v2", JSON.stringify(state));
 }
@@ -1835,8 +1901,9 @@ function resetAllData() {
     syncLieferscheinNr("", false);
     document.getElementById("ab-falschgeld").value = 0;
     document.getElementById("ab-verlust").value = 0;
-    document.getElementById("prov-pct").value = 0;
-    document.getElementById("ab-akonto").value = 0;
+
+document.getElementById("ab-akonto").value = 0;
+
     document.getElementById("ab-geldkarte").value = 0;
     document.getElementById("ab-sonstiges").value = 0;
     renderAll();
@@ -2353,10 +2420,33 @@ function addArticleToCurrentPlan() {
 
 
 function onMeterChange(idx, value) {
-  state.meters[idx].neu = parseFloat(value) || 0;
+  state.meters[idx].neu = parseFloat(String(value).replace(",", ".")) || 0;
   recalcAll();
 }
 
+function onMeterProvChange(idx, field, value) {
+  const m = state.meters[idx];
+  if (!m) return;
+  if (field === "type") {
+    m.provType = value;
+  } else if (field === "val") {
+    m.provVal = parseFloat(String(value).replace(",", ".")) || 0;
+  }
+  recalcAll();
+}
+
+function calcMeterProv(m, effUmsatz) {
+  if (!m) return 0;
+  const pType = String(m.provType || "none").trim();
+  const val = parseFloat(String(m.provVal || 0).replace(",", ".")) || 0;
+  if (pType === "pct") {
+    return Math.max(0, effUmsatz) * (val / 100);
+  }
+  if (pType === "fixed") {
+    return val;
+  }
+  return 0;
+}
 
 
 
@@ -2461,8 +2551,9 @@ function renderAbrechnungTables() {
   const tbodyMeters = document.getElementById("tbody-meters");
   tbodyMeters.innerHTML = "";
   state.meters.forEach((m, idx) => {
-    const diff = m.neu - m.alt;
+    const diff = (m.neu || 0) - (m.alt || 0);
     const tr = document.createElement("tr");
+
     if (m.isFree) {
       tr.style.fontStyle = "italic";
       tr.style.backgroundColor = "#f8fafc";
@@ -2471,35 +2562,82 @@ function renderAbrechnungTables() {
         '<td></td>' +
         '<td class="num">' + fmtEur(m.alt) + '</td>' +
         '<td><input type="number" step="0.01" value="' + m.neu + '" onchange="onMeterChange(' + idx + ', this.value)"></td>' +
-        '<td class="num calc-cell">' + fmtEur(diff) + '</td>';
+        '<td class="num calc-cell">' + fmtEur(diff) + '</td>' +
+        '<td class="no-print"></td>' +
+        '<td class="no-print"></td>' +
+        '<td></td>';
       tbodyMeters.appendChild(tr);
 
-      const parent = state.meters.find(p => p.id === m.parentId);
-      if (parent) {
-        const effDiff = (parent.neu - parent.alt) - diff;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const parentIdx = state.meters.findIndex(p => p.id === m.parentId);
+      if (parentIdx !== -1) {
+        const parent = state.meters[parentIdx];
+        const effDiff = ((parent.neu || 0) - (parent.alt || 0)) - diff;
+        const provEur = calcMeterProv(parent, effDiff);
+        const provInfo = parent.provType === "pct"
+          ? ((parent.provVal || 0) + ' %')
+          : (parent.provType === "fixed" ? 'In Pauschale' : '-');
+        const effProvHtml = parent.provType === "fixed"
+          ? '<span style="color:#0369a1; font-size:0.78rem; font-weight:600;">Pauschale</span>'
+          : fmtEur(provEur);
+
         const trEff = document.createElement("tr");
         trEff.style.fontWeight = "700";
         trEff.style.backgroundColor = "#f1f5f9";
         trEff.innerHTML =
           '<td colspan="4" style="text-align:left !important;">Effektiver Umsatz ' + parent.id + ' (Gesamt - Frei)</td>' +
-          '<td class="num calc-cell">' + fmtEur(effDiff) + '</td>';
+          '<td class="num calc-cell">' + fmtEur(effDiff) + '</td>' +
+          '<td colspan="2" class="no-print" style="font-size:0.78rem; color:#475569;">' + provInfo + '</td>' +
+          '<td class="num calc-cell" style="color:#1e3a8a;">' + effProvHtml + '</td>';
         tbodyMeters.appendChild(trEff);
       }
     } else {
+      const hasFreeChild = state.meters.some(f => f.isFree && f.parentId === m.id);
+      const pType = m.provType || "none";
+      const pVal = m.provVal || 0;
+      const provEur = hasFreeChild ? 0 : calcMeterProv(m, diff);
+
+      const typeSelect =
+        '<select onchange="onMeterProvChange(' + idx + ', \'type\', this.value)" style="width:100%; padding:3px; font-size:0.78rem;">' +
+          '<option value="none"' + (pType === "none" ? ' selected' : '') + '>Keine (0)</option>' +
+          '<option value="fixed"' + (pType === "fixed" ? ' selected' : '') + '>In Pauschale</option>' +
+          '<option value="pct"' + (pType === "pct" ? ' selected' : '') + '>% Umsatz</option>' +
+        '</select>';
+
+      const valInput = pType === "pct"
+        ? '<input type="number" step="any" value="' + pVal + '" onchange="onMeterProvChange(' + idx + ', \'val\', this.value)" style="width:100%;">'
+        : '<span style="color:#94a3b8; font-size:0.78rem;">-</span>';
+
+      const provColHtml = hasFreeChild
+        ? '<span style="color:#94a3b8; font-size:0.75rem;">siehe unten</span>'
+        : (pType === "fixed" ? '<span style="color:#0369a1; font-size:0.78rem; font-weight:600;">Pauschale</span>' : fmtEur(provEur));
+
       tr.innerHTML =
         '<td>' + m.loc + '</td>' +
         '<td><strong>' + (m.label || m.id) + '</strong></td>' +
         '<td class="num">' + fmtEur(m.alt) + '</td>' +
         '<td><input type="number" step="0.01" value="' + m.neu + '" onchange="onMeterChange(' + idx + ', this.value)"></td>' +
-        '<td class="num calc-cell">' + fmtEur(diff) + '</td>';
+        '<td class="num calc-cell">' + fmtEur(diff) + '</td>' +
+        '<td class="no-print">' + typeSelect + '</td>' +
+        '<td class="no-print">' + valInput + '</td>' +
+        '<td class="num calc-cell" style="color:#1e3a8a;">' + provColHtml + '</td>';
       tbodyMeters.appendChild(tr);
     }
   });
 }
-
-
-
-
 function renderInventurTable() {
   const tbody = document.getElementById("tbody-inventur");
   tbody.innerHTML = "";
@@ -2714,49 +2852,73 @@ function recalcTotalsOnly() {
   let sumPfand = 0;
 
   state.items.forEach(item => {
-    // WIEDER AUF DEN ORIGINALZUSTAND SETZEN (ohne - item.kartons):
-    const bestNeu = item.best_alt + item.zug - item.retouren;
-    const verkauftStk = bestNeu - item.heutiger_bestand;
-    const eur = verkauftStk * item.preis;
-
-
+    const bestNeu = (item.best_alt || 0) + (item.zug || 0) - (item.retouren || 0);
+    const verkauftStk = bestNeu - (item.heutiger_bestand || 0);
+    const eur = verkauftStk * (item.preis || 0);
 
     if (["155", "159", "160"].includes(item.art)) {
-      const pfandDiff = (item.heutiger_bestand - bestNeu) * item.preis;
+      const pfandDiff = ((item.heutiger_bestand || 0) - bestNeu) * (item.preis || 0);
       if (pfandDiff > 0) sumPfand += pfandDiff;
     } else {
       sumVerkauft += eur;
     }
   });
 
-  const abFalschgeld = parseFloat(document.getElementById("ab-falschgeld").value) || 0;
-  const abVerlust = parseFloat(document.getElementById("ab-verlust").value) || 0;
-  const provPct = parseFloat(document.getElementById("prov-pct").value) || 0;
-  const abAkonto = parseFloat(document.getElementById("ab-akonto").value) || 0;
-  const abGeldkarte = parseFloat(document.getElementById("ab-geldkarte").value) || 0;
-  const abSonstiges = parseFloat(document.getElementById("ab-sonstiges").value) || 0;
-
-  const provUmsatz = sumVerkauft - abFalschgeld - abVerlust - sumPfand;
-  const provEur = provUmsatz * (provPct / 100);
-  const zuUeberweisen = provUmsatz - provEur - abAkonto - abGeldkarte - abSonstiges;
-
-  document.getElementById("sum-verkauft").textContent = fmtEur(sumVerkauft);
-  document.getElementById("sum-pfand").textContent = fmtEur(sumPfand);
-  document.getElementById("sum-prov-umsatz").textContent = fmtEur(provUmsatz);
-  document.getElementById("sum-prov-eur").textContent = fmtEur(provEur);
-  document.getElementById("sum-ueberweisen").textContent = fmtEur(zuUeberweisen);
-
   let meterDiffTotal = 0;
+  let meterProvTotal = 0;
+
   state.meters.forEach(m => {
-    const diff = m.neu - m.alt;
+    const diff = (m.neu || 0) - (m.alt || 0);
     if (m.isFree) {
       meterDiffTotal -= diff;
     } else {
       meterDiffTotal += diff;
+      const freeChild = state.meters.find(f => f.isFree && f.parentId === m.id);
+      const effUmsatz = freeChild ? (diff - ((freeChild.neu || 0) - (freeChild.alt || 0))) : diff;
+      meterProvTotal += calcMeterProv(m, effUmsatz);
     }
   });
+
+
+  const hasAnyFixed = state.meters.some(m => !m.isFree && m.provType === "fixed");
+  const pAktivEl = document.getElementById("prov-pauschale-aktiv");
+  const pEurEl = document.getElementById("prov-pauschale-eur");
+  const pauschaleAktiv = pAktivEl ? pAktivEl.checked : false;
+  const pauschaleBetrag = pEurEl ? (parseFloat(String(pEurEl.value || "").replace(",", ".")) || 0) : 0;
+
+  if (hasAnyFixed && pauschaleAktiv) {
+    meterProvTotal += pauschaleBetrag;
+  }
+
+
+
+
+  const getNum = (id) => {
+    const el = document.getElementById(id);
+    return el ? (parseFloat(el.value) || 0) : 0;
+  };
+
+  const abFalschgeld = getNum("ab-falschgeld");
+  const abVerlust = getNum("ab-verlust");
+  const abAkonto = getNum("ab-akonto");
+  const abGeldkarte = getNum("ab-geldkarte");
+  const abSonstiges = getNum("ab-sonstiges");
+
+  const provUmsatz = meterDiffTotal - abFalschgeld - abVerlust - sumPfand;
+  const zuUeberweisen = provUmsatz - meterProvTotal - abAkonto - abGeldkarte - abSonstiges;
+
+  document.getElementById("sum-verkauft").textContent = fmtEur(meterDiffTotal);
+
+  document.getElementById("sum-pfand").textContent = fmtEur(sumPfand);
+  document.getElementById("sum-prov-umsatz").textContent = fmtEur(provUmsatz);
+  document.getElementById("sum-prov-eur").textContent = fmtEur(meterProvTotal);
+  document.getElementById("sum-ueberweisen").textContent = fmtEur(zuUeberweisen);
+
   document.getElementById("meter-total-diff").textContent = fmtEur(meterDiffTotal);
+  const provFootEl = document.getElementById("meter-total-prov");
+  if (provFootEl) provFootEl.textContent = fmtEur(meterProvTotal);
 }
+
 
 
 function oeffneWareneingangDialog() {
@@ -2888,8 +3050,9 @@ function importBackup(event) {
         syncLieferscheinNr(state.lieferscheinNr || "", false);
         document.getElementById("ab-falschgeld").value = state.abFalschgeld || 0;
         document.getElementById("ab-verlust").value = state.abVerlust || 0;
-        document.getElementById("prov-pct").value = state.provPct || 0;
-        document.getElementById("ab-akonto").value = state.abAkonto || 0;
+
+document.getElementById("ab-akonto").value = state.abAkonto || 0;
+
         document.getElementById("ab-geldkarte").value = state.abGeldkarte || 0;
         document.getElementById("ab-sonstiges").value = state.abSonstiges || 0;
         renderAll();
@@ -2929,17 +3092,20 @@ function starteNeueAbrechnungsperiode() {
   });
 
   // 3. Geldabzüge zurücksetzen (Provision % bleibt erhalten)
-  state.abFalschgeld = 0;
-  state.abVerlust = 0;
-  state.abAkonto = 0;
-  state.abGeldkarte = 0;
-  state.abSonstiges = 0;
+state.abFalschgeld = 0;
+state.abVerlust = 0;
 
-  document.getElementById("ab-falschgeld").value = 0;
-  document.getElementById("ab-verlust").value = 0;
-  document.getElementById("ab-akonto").value = 0;
-  document.getElementById("ab-geldkarte").value = 0;
-  document.getElementById("ab-sonstiges").value = 0;
+state.abAkonto = 0;
+state.abGeldkarte = 0;
+state.abSonstiges = 0;
+
+document.getElementById("ab-falschgeld").value = 0;
+document.getElementById("ab-verlust").value = 0;
+
+document.getElementById("ab-akonto").value = 0;
+document.getElementById("ab-geldkarte").value = 0;
+document.getElementById("ab-sonstiges").value = 0;
+
 
   state.lsKartons = 0;
   state.lsAnbruch = 0;
@@ -2950,6 +3116,9 @@ function starteNeueAbrechnungsperiode() {
   document.getElementById("ls-warenwert").value = 0;
   document.getElementById("ls-gewicht").value = 0;
 
+  state.provPauschaleAktiv = false;
+  const pAktivEl = document.getElementById("prov-pauschale-aktiv");
+  if (pAktivEl) pAktivEl.checked = false;
 
 
 
@@ -3303,7 +3472,8 @@ function confirmNumpad() {
     return;
   }
   const disp = document.getElementById("numpad-input");
-  const val = parseFloat(disp.value);
+  const cleanStr = String(disp.value || "").replace(",", ".");
+  const val = parseFloat(cleanStr);
   const current = activeNumpadInput;
   if (!isNaN(val)) {
     current.value = val;
@@ -3312,6 +3482,7 @@ function confirmNumpad() {
   }
   jumpToNextNumberInput(current);
 }
+
 
 function closeNumpad() {
   if (Date.now() - lastNumpadOpenTime < 350) return;
