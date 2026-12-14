@@ -1742,7 +1742,19 @@ function aktualisiereArchivDropdown() {
   const sel = document.getElementById("archiv-select");
   if (!sel) return;
   const archiv = getArchivListe();
+  const hatZwischenstand = !!localStorage.getItem("ahoi_zwischenstand_vor_archiv");
+
   sel.innerHTML = `<option value="">📂 Archiv (${archiv.length})</option>`;
+
+  if (hatZwischenstand) {
+    const backOpt = document.createElement("option");
+    backOpt.value = "CURRENT_BACKUP";
+    backOpt.textContent = "↩ Zurück zum aktuellen Stand";
+    backOpt.style.fontWeight = "bold";
+    backOpt.style.color = "#047857";
+    sel.appendChild(backOpt);
+  }
+
   archiv.forEach((eintrag, i) => {
     const opt = document.createElement("option");
     opt.value = i;
@@ -1750,6 +1762,7 @@ function aktualisiereArchivDropdown() {
     sel.appendChild(opt);
   });
 }
+
 
 function archiviereAktuellePeriode() {
   saveState();
@@ -1779,7 +1792,9 @@ function archiviereAktuellePeriode() {
 
   const pAktivEl = document.getElementById("prov-pauschale-aktiv");
   state.provPauschaleAktiv = pAktivEl ? pAktivEl.checked : true;
-  state.provPauschaleEur = getNum("prov-pauschale-eur", 550);
+  const pEurEl = document.getElementById("prov-pauschale-eur");
+  state.provPauschaleEur = pEurEl ? (parseFloat(String(pEurEl.value || "").replace(",", ".")) || 550) : 550;
+
 
 
 
@@ -1790,33 +1805,69 @@ function archiviereAktuellePeriode() {
 function ladeAusArchiv(indexStr) {
   const sel = document.getElementById("archiv-select");
   if (indexStr === "") return;
+
+  const setIfExists = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+
+  // FALL 1: Zurück zum gesicherten aktuellen Stand springen
+  if (indexStr === "CURRENT_BACKUP") {
+    const gesichert = localStorage.getItem("ahoi_zwischenstand_vor_archiv");
+    if (!gesichert) {
+      alert("Kein zwischengespeicherter aktueller Stand gefunden.");
+      sel.value = "";
+      return;
+    }
+    state = JSON.parse(gesichert);
+    localStorage.setItem("ahoi_abrechnung_v2", JSON.stringify(state));
+    localStorage.removeItem("ahoi_zwischenstand_vor_archiv");
+
+    setIfExists("docDate", state.docDate || getHeuteDE());
+    setIfExists("lsDate", state.lsDate || "");
+    syncLieferscheinNr(state.lieferscheinNr || "", false);
+    setIfExists("ab-falschgeld", state.abFalschgeld || 0);
+    setIfExists("ab-verlust", state.abVerlust || 0);
+    setIfExists("ab-akonto", state.abAkonto || 0);
+    setIfExists("ab-geldkarte", state.abGeldkarte || 0);
+    setIfExists("ab-sonstiges", state.abSonstiges || 0);
+
+    aktualisiereArchivDropdown();
+    renderAll();
+    sel.value = "";
+    alert("Dein aktueller Arbeitsstand wurde wiederhergestellt!");
+    return;
+  }
+
+  // FALL 2: Alte Periode aus dem Archiv laden
   const archiv = getArchivListe();
   const eintrag = archiv[parseInt(indexStr, 10)];
   if (!eintrag) return;
 
-  if (!confirm(`Möchtest du die archivierte Periode „${eintrag.label}“ laden?\n\nTipp: Falls du deinen aktuellen Stand noch nicht abgeschlossen hast, speichere vorher kurz ein Backup.`)) {
-    sel.value = "";
-    return;
+  // Laufenden Stand nur beim ersten Wechsel ins Archiv sichern (damit Blättern ihn nicht überschreibt)
+  if (!localStorage.getItem("ahoi_zwischenstand_vor_archiv")) {
+    saveState();
+    localStorage.setItem("ahoi_zwischenstand_vor_archiv", JSON.stringify(state));
   }
 
   state = JSON.parse(JSON.stringify(eintrag.data));
   localStorage.setItem("ahoi_abrechnung_v2", JSON.stringify(state));
 
-  document.getElementById("docDate").value = state.docDate || getHeuteDE();
-  document.getElementById("lsDate").value = state.lsDate || "";
+  setIfExists("docDate", state.docDate || getHeuteDE());
+  setIfExists("lsDate", state.lsDate || "");
   syncLieferscheinNr(state.lieferscheinNr || "", false);
-  document.getElementById("ab-falschgeld").value = state.abFalschgeld || 0;
-  document.getElementById("ab-verlust").value = state.abVerlust || 0;
+  setIfExists("ab-falschgeld", state.abFalschgeld || 0);
+  setIfExists("ab-verlust", state.abVerlust || 0);
+  setIfExists("ab-akonto", state.abAkonto || 0);
+  setIfExists("ab-geldkarte", state.abGeldkarte || 0);
+  setIfExists("ab-sonstiges", state.abSonstiges || 0);
 
-document.getElementById("ab-akonto").value = state.abAkonto || 0;
-
-  document.getElementById("ab-geldkarte").value = state.abGeldkarte || 0;
-  document.getElementById("ab-sonstiges").value = state.abSonstiges || 0;
-
+  aktualisiereArchivDropdown();
   renderAll();
   sel.value = "";
-  alert(`Archivierte Periode „${eintrag.label}“ wurde geladen.`);
+  alert(`Archivierte Periode „${eintrag.label}“ wurde geladen.\n\nÜber das Archiv-Menü ganz oben („↩ Zurück zum aktuellen Stand“) kommst du jederzeit wieder zurück.`);
 }
+
 function loescheAusArchiv() {
   const archiv = getArchivListe();
   if (archiv.length === 0) {
@@ -1896,16 +1947,22 @@ function resetAllData() {
   if (confirm("Alle eingegebenen Zahlen und eigenen Artikel wirklich auf die Originalwerte des Lieferscheins zurücksetzen?")) {
     localStorage.removeItem("ahoi_abrechnung_v2");
     loadDefaults();
-    document.getElementById("docDate").value = getHeuteDE();
-    document.getElementById("lsDate").value = "";
+
+
+
+    const setIfExists = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val;
+    };
+    setIfExists("docDate", getHeuteDE());
+    setIfExists("lsDate", "");
     syncLieferscheinNr("", false);
-    document.getElementById("ab-falschgeld").value = 0;
-    document.getElementById("ab-verlust").value = 0;
+    setIfExists("ab-falschgeld", 0);
+    setIfExists("ab-verlust", 0);
+    setIfExists("ab-akonto", 0);
+    setIfExists("ab-geldkarte", 0);
+    setIfExists("ab-sonstiges", 0);
 
-document.getElementById("ab-akonto").value = 0;
-
-    document.getElementById("ab-geldkarte").value = 0;
-    document.getElementById("ab-sonstiges").value = 0;
     renderAll();
   }
 }
@@ -2998,6 +3055,7 @@ function bucheWareneingangMitMhd() {
   alert("Wareneingang und MHD wurden erfolgreich gebucht!");
 }
 
+
 function exportBackup() {
   saveState();
   const backupPaket = {
@@ -3009,8 +3067,8 @@ function exportBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   const jetzt = new Date();
-  const datumSauber = jetzt.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) +
-    "_" + jetzt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }).replace(":", "-");
+  const datumSauber = jetzt.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) + "_" +
+    jetzt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }).replace(":", "-");
   a.href = url;
   a.download = "AHOI_Backup_" + datumSauber + ".json";
   document.body.appendChild(a);
@@ -3020,8 +3078,7 @@ function exportBackup() {
 }
 
 function importBackup(event) {
-    const file = event.target.files.item(0);
-
+  const file = event.target.files.item(0);
   if (!file) return;
 
   const reader = new FileReader();
@@ -3045,28 +3102,40 @@ function importBackup(event) {
           aktualisiereArchivDropdown();
         }
 
-        document.getElementById("docDate").value = getHeuteDE();
-        document.getElementById("lsDate").value = state.lsDate || "";
+        const setIfExists = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.value = val;
+        };
+
+        setIfExists("docDate", getHeuteDE());
+        setIfExists("lsDate", state.lsDate || "");
         syncLieferscheinNr(state.lieferscheinNr || "", false);
-        document.getElementById("ab-falschgeld").value = state.abFalschgeld || 0;
-        document.getElementById("ab-verlust").value = state.abVerlust || 0;
+        setIfExists("ab-falschgeld", state.abFalschgeld || 0);
+        setIfExists("ab-verlust", state.abVerlust || 0);
+        setIfExists("ab-akonto", state.abAkonto || 0);
+        setIfExists("ab-geldkarte", state.abGeldkarte || 0);
+        setIfExists("ab-sonstiges", state.abSonstiges || 0);
+        setIfExists("ls-kartons", state.lsKartons !== undefined ? state.lsKartons : 30);
+        setIfExists("ls-anbruch", state.lsAnbruch || 0);
+        setIfExists("ls-warenwert", state.lsWarenwert !== undefined ? state.lsWarenwert : 2447.65);
+        setIfExists("ls-gewicht", state.lsGewicht !== undefined ? state.lsGewicht : 42.556);
 
-document.getElementById("ab-akonto").value = state.abAkonto || 0;
+        const pAktivEl = document.getElementById("prov-pauschale-aktiv");
+        if (pAktivEl) pAktivEl.checked = state.provPauschaleAktiv !== undefined ? state.provPauschaleAktiv : true;
+        setIfExists("prov-pauschale-eur", state.provPauschaleEur !== undefined ? state.provPauschaleEur : 550);
 
-        document.getElementById("ab-geldkarte").value = state.abGeldkarte || 0;
-        document.getElementById("ab-sonstiges").value = state.abSonstiges || 0;
         renderAll();
-
         const archivInfo = loadedArchiv ? ` (inkl. ${loadedArchiv.length} archivierter Perioden)` : "";
         alert("Backup erfolgreich geladen" + archivInfo + "!");
       }
     } catch (err) {
-      alert("Fehler beim Lesen der Backup-Datei.");
+      alert("Fehler beim Lesen der Backup-Datei: " + err.message);
     }
-    event.target.value = "";
   };
+  event.target.value = "";
   reader.readAsText(file);
 }
+
 
 
 function starteNeueAbrechnungsperiode() {
@@ -3092,29 +3161,29 @@ function starteNeueAbrechnungsperiode() {
   });
 
   // 3. Geldabzüge zurücksetzen (Provision % bleibt erhalten)
-state.abFalschgeld = 0;
-state.abVerlust = 0;
+  state.abFalschgeld = 0;
+  state.abVerlust = 0;
+  state.abAkonto = 0;
+  state.abGeldkarte = 0;
+  state.abSonstiges = 0;
 
-state.abAkonto = 0;
-state.abGeldkarte = 0;
-state.abSonstiges = 0;
-
-document.getElementById("ab-falschgeld").value = 0;
-document.getElementById("ab-verlust").value = 0;
-
-document.getElementById("ab-akonto").value = 0;
-document.getElementById("ab-geldkarte").value = 0;
-document.getElementById("ab-sonstiges").value = 0;
-
+  const setIfExists = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+  setIfExists("ab-falschgeld", 0);
+  setIfExists("ab-verlust", 0);
+  setIfExists("ab-geldkarte", 0);
+  setIfExists("ab-sonstiges", 0);
 
   state.lsKartons = 0;
   state.lsAnbruch = 0;
   state.lsWarenwert = 0;
   state.lsGewicht = 0;
-  document.getElementById("ls-kartons").value = 0;
-  document.getElementById("ls-anbruch").value = 0;
-  document.getElementById("ls-warenwert").value = 0;
-  document.getElementById("ls-gewicht").value = 0;
+  setIfExists("ls-kartons", 0);
+  setIfExists("ls-anbruch", 0);
+  setIfExists("ls-warenwert", 0);
+  setIfExists("ls-gewicht", 0);
 
   state.provPauschaleAktiv = false;
   const pAktivEl = document.getElementById("prov-pauschale-aktiv");
