@@ -2251,6 +2251,34 @@ function addNewArticle() {
   recalcAll();
 }
 
+
+function editArticleDetails(idx) {
+  const item = state.items[idx];
+  if (!item) return;
+
+  const neuerName = prompt("Artikelname bearbeiten:", item.name);
+  if (neuerName === null) return;
+
+  const neueLeStr = prompt("Liefereinheit (Stück pro Karton / Stange):", item.le || 1);
+  if (neueLeStr === null) return;
+
+  const neueLe = parseInt(neueLeStr, 10);
+  if (isNaN(neueLe) || neueLe <= 0) {
+    alert("Bitte eine gültige Zahl größer als 0 eingeben!");
+    return;
+  }
+
+  if (neuerName.trim() !== "") item.name = neuerName.trim();
+  item.le = neueLe;
+
+  recalcAll();
+}
+
+
+
+
+
+
 function deleteArticle(idx) {
   const item = state.items[idx];
   if (confirm('Artikel "' + item.art + ' - ' + item.name + '" wirklich komplett löschen?')) {
@@ -2845,7 +2873,8 @@ function renderInventurTable() {
     ) + '</td>' +
 
 
-      '<td class="center no-print"><button class="btn-del" onclick="deleteArticle(' + idx + ')" title="Artikel löschen">×</button></td>';
+'<td class="center no-print" style="white-space:nowrap;"><button type="button" onclick="editArticleDetails(' + idx + ')" title="Name / LE bearbeiten" style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; border-radius:4px; padding:3px 7px; cursor:pointer; font-weight:bold; margin-right:3px;">✎</button><button type="button" class="btn-del" onclick="deleteArticle(' + idx + ')" title="Artikel löschen">x</button></td>';
+
     tbody.appendChild(tr);
   });
 }
